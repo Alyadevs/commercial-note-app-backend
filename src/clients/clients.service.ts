@@ -10,7 +10,10 @@ export class ClientsService {
 
 async create(dto: CreateClientDto, requester: { userId: string; role: string }) {
   // L'admin choisit le commercial (ou aucun) ; un commercial est toujours rattaché à lui-même
-  const commercialId = requester.role === 'admin' ? dto.commercialId || null : requester.userId;
+const commercialId =
+  requester.role === 'admin'
+    ? (dto.commercialId || requester.userId)
+    : requester.userId;
 
   // Un commercial ne doit pas recréer un client qui existe déjà
  if (requester.role === 'commercial') {
@@ -38,7 +41,7 @@ async create(dto: CreateClientDto, requester: { userId: string; role: string }) 
     telephone: dto.telephone,
     adresse: dto.adresse,
     notes: dto.notes,
-    commercial: commercialId ? new Types.ObjectId(commercialId) : null,
+    commercial: new Types.ObjectId(commercialId),
   });
 }
 
@@ -74,9 +77,11 @@ async findAll(requester: { userId: string; role: string }, commercialId?: string
   Object.assign(client, rest);
 
   // Seul l'admin peut réaffecter un client (ou le mettre sans commercial)
-  if (requester.role === 'admin' && commercialId !== undefined) {
-    client.commercial = commercialId ? new Types.ObjectId(commercialId) : null;
-  }
+// Seul l'admin peut réaffecter un client
+// Si aucun commercial n'est choisi, le créateur affiché sera l'admin
+if (requester.role === 'admin' && commercialId !== undefined) {
+  client.commercial = new Types.ObjectId(commercialId || requester.userId);
+}
 
   await client.save();
   return client;
